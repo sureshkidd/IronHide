@@ -1,5 +1,5 @@
 """
-app.py — FastAPI web service for Transformer Design & Cost Prediction (v4.2).
+app.py — FastAPI web service for Optimus Prime - Transformer Design Predictor (v4.2).
 
 Endpoints:
   GET/HEAD /            -> HTML frontend (templates/index.html)
@@ -31,7 +31,7 @@ from fastapi import FastAPI, HTTPException, Query
 from fastapi.responses import HTMLResponse, StreamingResponse
 from pydantic import BaseModel, Field
 
-from pdf_report import build_design_sheet_pdf
+from pdf_report import BRAND_TITLE, build_design_sheet_pdf
 
 warnings.filterwarnings("ignore")
 torch.set_num_threads(1)
@@ -694,7 +694,6 @@ def _prepare_row_and_predict(spec: "TransformerSpec") -> tuple[dict[str, Any], d
         "auto_filled_fields": auto_filled,
     }
 
-    # Warnings
     warnings_out: list[str] = []
     if band_priors:
         for col, (lo, hi) in band_priors["input_p5_p95"].items():
@@ -702,7 +701,7 @@ def _prepare_row_and_predict(spec: "TransformerSpec") -> tuple[dict[str, Any], d
             if val < lo * 0.75 or val > hi * 1.35:
                 warnings_out.append(
                     f"Input {col} = {val:,.1f} is outside typical {spec.Rating:g} kVA training bounds "
-                    f"({lo:,.1f} - {hi:,.1f}) - click 'Auto-fill Bounds' to align"
+                    f"({lo:,.1f} - {hi:,.1f}) - click 'Auto-fill' to align"
                 )
         for col, val in hybrid_out.items():
             bounds = band_priors["output_p5_p95"].get(col)
@@ -751,20 +750,18 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(
-    title="Optimus Prime - Transformer Design Predictor",
+    title=BRAND_TITLE,
     description="Predicts optimal design parameters, cost, and downloadable PDF design sheets (v4.2).",
-    version="4.2.4",
+    version="4.2.5",
     lifespan=lifespan,
 )
 
 
 class TransformerSpec(BaseModel):
-    # Optional PDF header metadata
     Customer:             Optional[str] = Field("Standard Customer")
     Work_Order:           Optional[str] = Field("DRAFT-EST")
     Designed_By:          Optional[str] = Field("Optimus Prime AI")
-    Company_Name:         Optional[str] = Field("TRANSFORMER DESIGN SHEET")
-    # Electrical & material spec
+    Company_Name:         Optional[str] = Field(BRAND_TITLE)
     Rating:               float = Field(..., gt=0)
     HV_Line_Voltage:      float = Field(..., gt=0)
     LV_Line_Voltage:      float = Field(..., gt=0)
@@ -788,7 +785,6 @@ class TransformerSpec(BaseModel):
     PS_Radiator_Cost:     float = Field(..., gt=0)
     Insulation_Cost:      float = Field(..., gt=0)
     Other_Material_Cost:  float = Field(..., ge=0)
-    # Geometry bounds (auto-filled from input_priors.json if omitted)
     Core_Area_min:        Optional[float] = Field(None, gt=0)
     Core_Area_max:        Optional[float] = Field(None, gt=0)
     Window_Height_min:    Optional[float] = Field(None, gt=0)
@@ -901,7 +897,7 @@ async def export_pdf(spec: TransformerSpec):
             "customer": (spec.Customer or "Standard Customer").strip(),
             "work_order": (spec.Work_Order or "DRAFT-EST").strip(),
             "designed_by": (spec.Designed_By or "Optimus Prime AI").strip(),
-            "company_name": (spec.Company_Name or "TRANSFORMER DESIGN SHEET").strip(),
+            "company_name": (spec.Company_Name or BRAND_TITLE).strip(),
         }
         pdf_bytes = build_design_sheet_pdf(
             spec=row_dict,
@@ -918,7 +914,7 @@ async def export_pdf(spec: TransformerSpec):
 
     safe_wo = re.sub(r"[^A-Za-z0-9_-]+", "_", project_info["work_order"])
     filename = (
-        f"Transformer_Design_Sheet_{int(round(row_dict['Rating']))}kVA_"
+        f"Optimus_Prime_Design_Sheet_{int(round(row_dict['Rating']))}kVA_"
         f"{row_dict['Core_Grade']}_{safe_wo}.pdf"
     )
     return StreamingResponse(

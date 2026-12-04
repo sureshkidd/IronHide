@@ -16,7 +16,7 @@
     header {
       background: linear-gradient(135deg, #1a1a2e 0%, #16213e 60%, #0f3460 100%);
       color: #fff;
-      padding: 1.25rem 2rem;
+      padding: 1.2rem 2rem;
       display: flex;
       align-items: center;
       gap: 1rem;
@@ -150,7 +150,6 @@
     }
     @keyframes spin { to { transform: rotate(360deg); } }
 
-    /* ── Design Sheet Preview (Right Panel) ── */
     #results { display: none; }
 
     .sheet-toolbar {
@@ -180,9 +179,15 @@
       flex-wrap: wrap;
       gap: .75rem;
     }
-    .sheet-banner .title { font-size: 1.05rem; font-weight: 800; letter-spacing: .3px; }
+    .sheet-brand {
+      display: flex;
+      align-items: center;
+      gap: .75rem;
+    }
+    .sheet-brand svg { flex-shrink: 0; }
+    .sheet-banner .title { font-size: 1.02rem; font-weight: 800; letter-spacing: .25px; }
     .sheet-banner .sub   { font-size: .78rem; opacity: .88; margin-top: .2rem; }
-    .sheet-banner .cost-main { font-size: 1.55rem; font-weight: 800; text-align: right; }
+    .sheet-banner .cost-main { font-size: 1.5rem; font-weight: 800; text-align: right; }
     .sheet-banner .cost-sub  { font-size: .82rem; opacity: .9; text-align: right; }
 
     .sheet-body { padding: 1rem 1.15rem 1.25rem; }
@@ -211,16 +216,8 @@
       padding: .34rem .48rem;
       vertical-align: middle;
     }
-    .kv-table .k {
-      background: #f0f4f9;
-      color: #0f3460;
-      font-weight: 700;
-      white-space: nowrap;
-    }
-    .kv-table .v {
-      color: #1e293b;
-      font-weight: 600;
-    }
+    .kv-table .k { background: #f0f4f9; color: #0f3460; font-weight: 700; white-space: nowrap; }
+    .kv-table .v { color: #1e293b; font-weight: 600; }
 
     .summary-strip-wrap { overflow-x: auto; }
     .summary-table {
@@ -233,7 +230,7 @@
       background: #f0f4f9;
       color: #0f3460;
       font-weight: 700;
-      padding: .35rem .35rem;
+      padding: .35rem;
       border: 1px solid #d8e1ec;
       text-align: center;
       white-space: nowrap;
@@ -245,9 +242,6 @@
       font-weight: 700;
       color: #0f3460;
     }
-
-    .delta.pos { color: #16a34a; }
-    .delta.neg { color: #dc2626; }
 
     #warningBox {
       display: none;
@@ -292,12 +286,31 @@
 <body>
 
 <header>
-  <svg width="36" height="36" viewBox="0 0 36 36" fill="none">
-    <circle cx="18" cy="18" r="18" fill="rgba(255,255,255,0.12)"/>
-    <path d="M20 6L10 20h8l-2 10 12-16h-8l2-8z" fill="#f0c040" stroke="#f0c040" stroke-linejoin="round"/>
+  <!-- Vector Optimus Prime Head Logo -->
+  <svg width="42" height="42" viewBox="0 0 40 40" fill="none" aria-label="Optimus Prime Logo">
+    <polygon points="4,25 4,8 8,5 9.5,12 9.5,26" fill="#2563EB" stroke="#93C5FD" stroke-width="0.6"/>
+    <polygon points="36,25 36,8 32,5 30.5,12 30.5,26" fill="#2563EB" stroke="#93C5FD" stroke-width="0.6"/>
+    <polygon points="9,27 9,10 14,5 26,5 31,10 31,27 27,32 13,32" fill="#1D4ED8" stroke="#93C5FD" stroke-width="0.6"/>
+    <polygon points="16.8,13 15.8,1.8 24.2,1.8 23.2,13" fill="#2563EB" stroke="#93C5FD" stroke-width="0.5"/>
+    <polygon points="18.5,12 18,3.4 22,3.4 21.5,12" fill="#E2E8F0"/>
+    <polygon points="11,14.2 20,16.2 29,14.2 28,11.5 20,13.2 12,11.5" fill="#60A5FA"/>
+    <polygon points="11,20 29,20 29,14.4 20,16.2 11,14.4" fill="#091930"/>
+    <polygon points="12.4,17.9 18.2,18.6 18.2,16.6 12.4,15.8" fill="#38BDF8"/>
+    <polygon points="27.6,17.9 21.8,18.6 21.8,16.6 27.6,15.8" fill="#38BDF8"/>
+    <polygon points="18.6,20.2 21.4,20.2 21,15.4 19,15.4" fill="#CBD5E1"/>
+    <rect x="9.2" y="23" width="2.1" height="5.8" fill="#64748B"/>
+    <rect x="28.7" y="23" width="2.1" height="5.8" fill="#64748B"/>
+    <polygon points="11,20.4 20,18.8 29,20.4 27.4,30.5 20,33.8 12.6,30.5" fill="#E2E8F0" stroke="#64748B" stroke-width="0.6"/>
+    <polygon points="20,18.8 29,20.4 27.4,30.5 20,33.8" fill="#CBD5E1"/>
+    <line x1="20" y1="19" x2="20" y2="33.5" stroke="#64748B" stroke-width="0.7"/>
+    <line x1="13.2" y1="23.6" x2="18.4" y2="22.8" stroke="#64748B" stroke-width="0.65"/>
+    <line x1="13.8" y1="26.6" x2="18.4" y2="25.8" stroke="#64748B" stroke-width="0.65"/>
+    <line x1="26.8" y1="23.6" x2="21.6" y2="22.8" stroke="#64748B" stroke-width="0.65"/>
+    <line x1="26.2" y1="26.6" x2="21.6" y2="25.8" stroke="#64748B" stroke-width="0.65"/>
+    <polygon points="15.4,33.6 24.6,33.6 23,36.4 17,36.4" fill="#2563EB" stroke="#93C5FD" stroke-width="0.5"/>
   </svg>
   <div>
-    <h1>Optimus Prime — Transformer Design Sheet Generator</h1>
+    <h1>Optimus Prime - Transformer Design Predictor</h1>
     <p>MLP + XGBoost Hybrid v4.2 · Instant Engineering Spec Sheet &amp; Downloadable 2-Page PDF</p>
   </div>
 </header>
@@ -320,8 +333,8 @@
       <h2>Document Header (For PDF)</h2>
       <div class="form-grid">
         <div class="field">
-          <label>Company / Sheet Title</label>
-          <input type="text" id="Company_Name" value="TRANSFORMER DESIGN SHEET" />
+          <label>Plant / Subtitle (Optional)</label>
+          <input type="text" id="Company_Name" value="Optimus Prime - Transformer Design Predictor" />
         </div>
         <div class="field">
           <label>Customer</label>
@@ -497,9 +510,33 @@
 
       <div class="design-sheet">
         <div class="sheet-banner">
-          <div>
-            <div class="title" id="sheetTitle">TRANSFORMER DESIGN SHEET</div>
-            <div class="sub" id="sheetSub">—</div>
+          <div class="sheet-brand">
+            <svg width="36" height="36" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+              <polygon points="4,25 4,8 8,5 9.5,12 9.5,26" fill="#2563EB" stroke="#93C5FD" stroke-width="0.6"/>
+              <polygon points="36,25 36,8 32,5 30.5,12 30.5,26" fill="#2563EB" stroke="#93C5FD" stroke-width="0.6"/>
+              <polygon points="9,27 9,10 14,5 26,5 31,10 31,27 27,32 13,32" fill="#1D4ED8" stroke="#93C5FD" stroke-width="0.6"/>
+              <polygon points="16.8,13 15.8,1.8 24.2,1.8 23.2,13" fill="#2563EB" stroke="#93C5FD" stroke-width="0.5"/>
+              <polygon points="18.5,12 18,3.4 22,3.4 21.5,12" fill="#E2E8F0"/>
+              <polygon points="11,14.2 20,16.2 29,14.2 28,11.5 20,13.2 12,11.5" fill="#60A5FA"/>
+              <polygon points="11,20 29,20 29,14.4 20,16.2 11,14.4" fill="#091930"/>
+              <polygon points="12.4,17.9 18.2,18.6 18.2,16.6 12.4,15.8" fill="#38BDF8"/>
+              <polygon points="27.6,17.9 21.8,18.6 21.8,16.6 27.6,15.8" fill="#38BDF8"/>
+              <polygon points="18.6,20.2 21.4,20.2 21,15.4 19,15.4" fill="#CBD5E1"/>
+              <rect x="9.2" y="23" width="2.1" height="5.8" fill="#64748B"/>
+              <rect x="28.7" y="23" width="2.1" height="5.8" fill="#64748B"/>
+              <polygon points="11,20.4 20,18.8 29,20.4 27.4,30.5 20,33.8 12.6,30.5" fill="#E2E8F0" stroke="#64748B" stroke-width="0.6"/>
+              <polygon points="20,18.8 29,20.4 27.4,30.5 20,33.8" fill="#CBD5E1"/>
+              <line x1="20" y1="19" x2="20" y2="33.5" stroke="#64748B" stroke-width="0.7"/>
+              <line x1="13.2" y1="23.6" x2="18.4" y2="22.8" stroke="#64748B" stroke-width="0.65"/>
+              <line x1="13.8" y1="26.6" x2="18.4" y2="25.8" stroke="#64748B" stroke-width="0.65"/>
+              <line x1="26.8" y1="23.6" x2="21.6" y2="22.8" stroke="#64748B" stroke-width="0.65"/>
+              <line x1="26.2" y1="26.6" x2="21.6" y2="25.8" stroke="#64748B" stroke-width="0.65"/>
+              <polygon points="15.4,33.6 24.6,33.6 23,36.4 17,36.4" fill="#2563EB" stroke="#93C5FD" stroke-width="0.5"/>
+            </svg>
+            <div>
+              <div class="title" id="sheetTitle">Optimus Prime - Transformer Design Predictor</div>
+              <div class="sub" id="sheetSub">—</div>
+            </div>
           </div>
           <div>
             <div class="cost-main" id="costAmount">—</div>
@@ -535,9 +572,10 @@
   </div>
 </main>
 
-<footer>Transformer Design Predictor · MLP + XGBoost Hybrid (v4.2) · Internal use only</footer>
+<footer>Optimus Prime - Transformer Design Predictor · MLP + XGBoost Hybrid (v4.2) · Internal use only</footer>
 
 <script>
+const BRAND_TITLE = 'Optimus Prime - Transformer Design Predictor';
 let lastPayload = null;
 
 let PRESETS = {
@@ -734,9 +772,15 @@ function renderResults(data, reqPayload) {
   const mCost = mlp.Total_Cost.value;
   const today = new Date().toLocaleDateString('en-GB').replace(/\//g, '-');
 
-  document.getElementById('sheetTitle').textContent = reqPayload.Company_Name || 'TRANSFORMER DESIGN SHEET';
+  const customSub = (reqPayload.Company_Name || '').trim();
+  const subPrefix =
+    customSub && customSub.toLowerCase() !== BRAND_TITLE.toLowerCase()
+      ? `${customSub} · `
+      : '';
+
+  document.getElementById('sheetTitle').textContent = BRAND_TITLE;
   document.getElementById('sheetSub').textContent =
-    `${spec.Rating} kVA · ${spec.HV_Line_Voltage/1000}/${spec.LV_Line_Voltage/1000} kV · 3-Ph · ${spec.Vector_Group} · ${spec.Cooling_Type} (${spec.Conductor_Material}/${spec.Core_Grade})`;
+    `${subPrefix}${spec.Rating} kVA · ${spec.HV_Line_Voltage/1000}/${spec.LV_Line_Voltage/1000} kV · 3-Ph · ${spec.Vector_Group} · ${spec.Cooling_Type} (${spec.Conductor_Material}/${spec.Core_Grade})`;
   document.getElementById('costAmount').textContent = formatINR(hCost);
   document.getElementById('costLakh').textContent =
     `${formatLakhsCrores(hCost, false)}  |  MLP: ${formatLakhsCrores(mCost, true)}`;
@@ -914,7 +958,7 @@ async function downloadPdf() {
     const blob = await res.blob();
     const disp = res.headers.get('Content-Disposition') || '';
     const match = disp.match(/filename="([^"]+)"/);
-    const filename = match ? match[1] : 'Transformer_Design_Sheet.pdf';
+    const filename = match ? match[1] : 'Optimus_Prime_Design_Sheet.pdf';
 
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
