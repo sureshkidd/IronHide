@@ -1,12 +1,14 @@
 """
 pdf_report.py — Generates a 2-page A4 Transformer Design Sheet PDF
-matching the factory design-sheet structure using pure-Python ReportLab.
+with the "Optimus Prime - Transformer Design Predictor" header and
+a vector Optimus Prime head logo using pure-Python ReportLab.
 """
 
 from datetime import datetime
 from io import BytesIO
 from typing import Any
 
+from reportlab.graphics.shapes import Drawing, Group, Line, Polygon, Rect
 from reportlab.lib import colors
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
@@ -20,7 +22,9 @@ from reportlab.platypus import (
     TableStyle,
 )
 
-# Color palette (clean engineering navy & slate)
+BRAND_TITLE = "Optimus Prime - Transformer Design Predictor"
+
+# Color palette
 NAVY = colors.HexColor("#0F3460")
 SLATE_BG = colors.HexColor("#F0F4F9")
 LIGHT_BG = colors.HexColor("#FAFBFD")
@@ -29,6 +33,100 @@ WARN_BG = colors.HexColor("#FFF8E1")
 WARN_BORDER = colors.HexColor("#D97706")
 TEXT_DARK = colors.HexColor("#1E293B")
 TEXT_MUTED = colors.HexColor("#64748B")
+
+
+def _optimus_logo(size_mm: float = 11.5) -> Drawing:
+    """Draws a crisp vector Optimus Prime head logo (no external image needed)."""
+    size_pt = size_mm * mm
+    d = Drawing(size_pt, size_pt)
+    scale = size_pt / 40.0
+
+    blue_dark = colors.HexColor("#1D4ED8")
+    blue_mid = colors.HexColor("#2563EB")
+    blue_light = colors.HexColor("#60A5FA")
+    blue_edge = colors.HexColor("#93C5FD")
+    visor_bg = colors.HexColor("#091930")
+    eye_cyan = colors.HexColor("#38BDF8")
+    silver_light = colors.HexColor("#E2E8F0")
+    silver_mid = colors.HexColor("#CBD5E1")
+    silver_dark = colors.HexColor("#64748B")
+
+    g = Group(
+        # Left & right ear antennae
+        Polygon(
+            [4, 15, 4, 32, 8, 35, 9.5, 28, 9.5, 14],
+            fillColor=blue_mid, strokeColor=blue_edge, strokeWidth=0.45,
+        ),
+        Polygon(
+            [36, 15, 36, 32, 32, 35, 30.5, 28, 30.5, 14],
+            fillColor=blue_mid, strokeColor=blue_edge, strokeWidth=0.45,
+        ),
+        # Main helmet dome
+        Polygon(
+            [9, 13, 9, 30, 14, 35, 26, 35, 31, 30, 31, 13, 27, 8, 13, 8],
+            fillColor=blue_dark, strokeColor=blue_edge, strokeWidth=0.5,
+        ),
+        # Top center crest + metallic ridge
+        Polygon(
+            [16.8, 27, 15.8, 38.2, 24.2, 38.2, 23.2, 27],
+            fillColor=blue_mid, strokeColor=blue_edge, strokeWidth=0.45,
+        ),
+        Polygon(
+            [18.5, 28, 18.0, 36.6, 22.0, 36.6, 21.5, 28],
+            fillColor=silver_light, strokeColor=None,
+        ),
+        # Brow plate
+        Polygon(
+            [11, 25.8, 20, 23.8, 29, 25.8, 28, 28.5, 20, 26.8, 12, 28.5],
+            fillColor=blue_light, strokeColor=None,
+        ),
+        # Dark visor recess
+        Polygon(
+            [11, 20, 29, 20, 29, 25.6, 20, 23.8, 11, 25.6],
+            fillColor=visor_bg, strokeColor=None,
+        ),
+        # Glowing cyan eyes
+        Polygon(
+            [12.4, 22.1, 18.2, 21.4, 18.2, 23.4, 12.4, 24.2],
+            fillColor=eye_cyan, strokeColor=None,
+        ),
+        Polygon(
+            [27.6, 22.1, 21.8, 21.4, 21.8, 23.4, 27.6, 24.2],
+            fillColor=eye_cyan, strokeColor=None,
+        ),
+        # Nose bridge
+        Polygon(
+            [18.6, 19.8, 21.4, 19.8, 21.0, 24.6, 19.0, 24.6],
+            fillColor=silver_mid, strokeColor=None,
+        ),
+        # Cheek plates
+        Rect(9.2, 11.2, 2.1, 5.8, fillColor=silver_dark, strokeColor=None),
+        Rect(28.7, 11.2, 2.1, 5.8, fillColor=silver_dark, strokeColor=None),
+        # Silver faceplate / mouthguard
+        Polygon(
+            [11, 19.6, 20, 21.2, 29, 19.6, 27.4, 9.5, 20, 6.2, 12.6, 9.5],
+            fillColor=silver_light, strokeColor=silver_dark, strokeWidth=0.5,
+        ),
+        # Subtle right-half faceplate shading
+        Polygon(
+            [20, 21.2, 29, 19.6, 27.4, 9.5, 20, 6.2],
+            fillColor=silver_mid, strokeColor=None,
+        ),
+        # Faceplate ridge & vent lines
+        Line(20, 21.0, 20, 6.5, strokeColor=silver_dark, strokeWidth=0.6),
+        Line(13.2, 16.4, 18.4, 17.2, strokeColor=silver_dark, strokeWidth=0.55),
+        Line(13.8, 13.4, 18.4, 14.2, strokeColor=silver_dark, strokeWidth=0.55),
+        Line(26.8, 16.4, 21.6, 17.2, strokeColor=silver_dark, strokeWidth=0.55),
+        Line(26.2, 13.4, 21.6, 14.2, strokeColor=silver_dark, strokeWidth=0.55),
+        # Blue chin guard
+        Polygon(
+            [15.4, 6.4, 24.6, 6.4, 23.0, 3.6, 17.0, 3.6],
+            fillColor=blue_mid, strokeColor=blue_edge, strokeWidth=0.45,
+        ),
+    )
+    g.transform = (scale, 0, 0, scale, 0, 0)
+    d.add(g)
+    return d
 
 
 def _pdf_inr(amount: float) -> str:
@@ -87,9 +185,7 @@ def _kv_grid(rows: list[list[str]], col_widths: list[float]) -> Table:
         ("BOTTOMPADDING", (0, 0), (-1, -1), 2.8),
         ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
     ]
-    # Shade label columns (even indices)
-    n_cols = len(col_widths)
-    for c in range(0, n_cols, 2):
+    for c in range(0, len(col_widths), 2):
         style_cmds.append(("BACKGROUND", (c, 0), (c, -1), SLATE_BG))
         style_cmds.append(("FONTNAME", (c, 0), (c, -1), "Helvetica-Bold"))
         style_cmds.append(("TEXTCOLOR", (c, 0), (c, -1), NAVY))
@@ -107,6 +203,7 @@ def build_design_sheet_pdf(
 ) -> bytes:
     """Builds the 2-page A4 Transformer Design Sheet PDF and returns raw bytes."""
     buf = BytesIO()
+    rating_kva = float(spec["Rating"])
     doc = SimpleDocTemplate(
         buf,
         pagesize=A4,
@@ -114,7 +211,7 @@ def build_design_sheet_pdf(
         rightMargin=10 * mm,
         topMargin=10 * mm,
         bottomMargin=10 * mm,
-        title=f"Transformer Design Sheet - {spec['Rating']:g} kVA",
+        title=f"{BRAND_TITLE} - {rating_kva:g} kVA",
     )
 
     styles = getSampleStyleSheet()
@@ -122,8 +219,8 @@ def build_design_sheet_pdf(
         "TitleBar",
         parent=styles["Normal"],
         fontName="Helvetica-Bold",
-        fontSize=12,
-        leading=15,
+        fontSize=11,
+        leading=14,
         textColor=colors.white,
     )
     subtitle_style = ParagraphStyle(
@@ -162,10 +259,9 @@ def build_design_sheet_pdf(
     customer = project_info.get("customer") or "Standard Customer"
     work_order = project_info.get("work_order") or "DRAFT-EST"
     designed_by = project_info.get("designed_by") or "Optimus Prime AI (v4.2)"
-    company_name = project_info.get("company_name") or "TRANSFORMER DESIGN SHEET"
+    company_name = (project_info.get("company_name") or "").strip()
     date_str = datetime.now().strftime("%d-%m-%Y")
 
-    rating_kva = float(spec["Rating"])
     hv_v = float(spec["HV_Line_Voltage"])
     lv_v = float(spec["LV_Line_Voltage"])
     hv_kv = hv_v / 1000.0
@@ -177,34 +273,47 @@ def build_design_sheet_pdf(
     total_cost = float(hybrid["Total_Cost"])
     mlp_cost = float(mlp["Total_Cost"])
 
+    sub_prefix = (
+        f"{company_name} | "
+        if company_name and company_name.lower() != BRAND_TITLE.lower()
+        else ""
+    )
+
     story = []
 
     # =========================================================================
     # PAGE 1 — FULL TRANSFORMER DESIGN SHEET
     # =========================================================================
 
-    # Top Title Banner
     banner_left = Paragraph(
-        f"{company_name}<br/>"
-        f"<font size='8.5'>{rating_kva:g} kVA, {hv_kv:g}/{lv_kv:g} kV, 3-Phase, "
+        f"{BRAND_TITLE}<br/>"
+        f"<font size='8.2'>{sub_prefix}{rating_kva:g} kVA, {hv_kv:g}/{lv_kv:g} kV, 3-Phase, "
         f"{spec['Vector_Group']}, {cooling} ({cond_mat} / {core_grade})</font>",
         title_style,
     )
     banner_right = Paragraph(
         f"<b>Estimated Total Cost</b><br/>"
-        f"<font size='11'><b>{_pdf_inr(total_cost)}</b></font><br/>"
-        f"<font size='8'>{_pdf_lakhs_crores(total_cost, False)} | {meta.get('cost_source', 'XGB 100%')}</font>",
+        f"<font size='10.8'><b>{_pdf_inr(total_cost)}</b></font><br/>"
+        f"<font size='7.8'>{_pdf_lakhs_crores(total_cost, False)} | {meta.get('cost_source', 'XGB 100%')}</font>",
         subtitle_style,
     )
-    banner_tbl = Table([[banner_left, banner_right]], colWidths=[122 * mm, 68 * mm])
+    banner_tbl = Table(
+        [[_optimus_logo(11.5), banner_left, banner_right]],
+        colWidths=[15 * mm, 109 * mm, 66 * mm],
+    )
     banner_tbl.setStyle(TableStyle([
         ("BACKGROUND", (0, 0), (-1, -1), NAVY),
-        ("ALIGN", (1, 0), (1, 0), "RIGHT"),
+        ("ALIGN", (0, 0), (0, 0), "CENTER"),
+        ("ALIGN", (2, 0), (2, 0), "RIGHT"),
         ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
-        ("LEFTPADDING", (0, 0), (-1, -1), 8),
-        ("RIGHTPADDING", (0, 0), (-1, -1), 8),
-        ("TOPPADDING", (0, 0), (-1, -1), 7),
-        ("BOTTOMPADDING", (0, 0), (-1, -1), 7),
+        ("LEFTPADDING", (0, 0), (0, 0), 5),
+        ("RIGHTPADDING", (0, 0), (0, 0), 2),
+        ("LEFTPADDING", (1, 0), (1, 0), 3),
+        ("RIGHTPADDING", (1, 0), (1, 0), 4),
+        ("LEFTPADDING", (2, 0), (2, 0), 4),
+        ("RIGHTPADDING", (2, 0), (2, 0), 7),
+        ("TOPPADDING", (0, 0), (-1, -1), 6),
+        ("BOTTOMPADDING", (0, 0), (-1, -1), 6),
     ]))
     story.append(banner_tbl)
     story.append(Spacer(1, 3.5 * mm))
@@ -235,7 +344,7 @@ def build_design_sheet_pdf(
     ))
     story.append(Spacer(1, 3 * mm))
 
-    # 3. Core, Winding & Clearance Design Parameters (Predicted + Derived)
+    # 3. Core, Winding & Clearance Design Parameters
     story.append(_section_bar("2. CORE, WINDING & CLEARANCE DESIGN PARAMETERS", sec_style))
     story.append(_kv_grid(
         [
@@ -311,7 +420,6 @@ def build_design_sheet_pdf(
     ]))
     story.append(bom_tbl)
 
-    # Diagnostic warnings box if any
     if warnings_out:
         story.append(Spacer(1, 3 * mm))
         warn_html = "<b>DIAGNOSTIC WARNINGS (Review Before Manufacturing / Quoting):</b><br/>" + "<br/>".join(
@@ -342,12 +450,35 @@ def build_design_sheet_pdf(
     ]))
     story.append(sign_tbl)
     story.append(Spacer(1, 2 * mm))
-    story.append(Paragraph("Page 1 / 2  |  Generated by Optimus Prime Hybrid MLP+XGBoost v4.2", small_style))
+    story.append(Paragraph(f"Page 1 / 2  |  {BRAND_TITLE} (Hybrid MLP+XGBoost v4.2)", small_style))
 
     # =========================================================================
-    # PAGE 2 — DESIGN ITERATION & SUMMARY TABLE (MIRRORS PAGE 2 OF REFERENCE PDF)
+    # PAGE 2 — DESIGN ITERATION & SUMMARY TABLE
     # =========================================================================
     story.append(PageBreak())
+
+    p2_header = Table(
+        [[
+            _optimus_logo(9.5),
+            Paragraph(BRAND_TITLE, title_style),
+            Paragraph(f"{rating_kva:g} kVA | WO: {work_order} | {date_str}", subtitle_style),
+        ]],
+        colWidths=[13 * mm, 111 * mm, 66 * mm],
+    )
+    p2_header.setStyle(TableStyle([
+        ("BACKGROUND", (0, 0), (-1, -1), NAVY),
+        ("ALIGN", (0, 0), (0, 0), "CENTER"),
+        ("ALIGN", (2, 0), (2, 0), "RIGHT"),
+        ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+        ("LEFTPADDING", (0, 0), (0, 0), 5),
+        ("RIGHTPADDING", (0, 0), (0, 0), 2),
+        ("LEFTPADDING", (1, 0), (1, 0), 3),
+        ("RIGHTPADDING", (2, 0), (2, 0), 7),
+        ("TOPPADDING", (0, 0), (-1, -1), 4.5),
+        ("BOTTOMPADDING", (0, 0), (-1, -1), 4.5),
+    ]))
+    story.append(p2_header)
+    story.append(Spacer(1, 3.5 * mm))
 
     story.append(_section_bar("DESIGN SUMMARY & SPECIFICATION RECORD", sec_style))
     story.append(Spacer(1, 2 * mm))
@@ -406,7 +537,6 @@ def build_design_sheet_pdf(
     story.append(sum_tbl)
     story.append(Spacer(1, 5 * mm))
 
-    # Hybrid vs MLP Comparison Table on Page 2 for engineering review
     story.append(_section_bar("HYBRID (FINAL) VS. MLP PRE-CORRECTION COMPARISON", sec_style))
     comp_rows = [["Parameter", "Unit", "Hybrid (Final)", "MLP Only", "Delta"]]
     for label, key, unit in [
@@ -460,7 +590,7 @@ def build_design_sheet_pdf(
         small_style,
     ))
     story.append(Spacer(1, 4 * mm))
-    story.append(Paragraph("Page 2 / 2  |  Generated by Optimus Prime Hybrid MLP+XGBoost v4.2", small_style))
+    story.append(Paragraph(f"Page 2 / 2  |  {BRAND_TITLE} (Hybrid MLP+XGBoost v4.2)", small_style))
 
     doc.build(story)
     return buf.getvalue()
