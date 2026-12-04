@@ -1,9 +1,13 @@
 """
-app.py — FastAPI web service for Optimus Prime - Transformer Design Predictor (v4.2).
+app.py — FastAPI web service for Optimus Prime - Transformer Design Predictor (v4.4).
+
+Supports both:
+  - v4.4 Decoupled Architecture (31 Geo + 9 Cost-Only features; 287d Geo-XGB / 296d Cost-XGB)
+  - v4.2 / v4.3 Legacy Coupled Architecture (40 shared features; 296d XGB)
 
 Endpoints:
   GET/HEAD /            -> HTML frontend (templates/index.html)
-  GET      /health      -> Startup status & loaded schema diagnostics
+  GET      /health      -> Startup status, architecture & loaded schema diagnostics
   GET      /priors      -> Dataset-verified presets & rating-curve anchors
   GET      /defaults    -> Log-interpolated geometry bounds for any kVA
   POST     /predict     -> Hybrid MLP + XGBoost prediction + derived engineering sheet fields
@@ -71,7 +75,7 @@ def _register_main_stubs() -> None:
 
 
 # ---------------------------------------------------------------------------
-# PATHS & SCHEMA CONSTANTS (EXACT MATCH TO train.py v4.2)
+# PATHS & SCHEMA CONSTANTS (EXACT MATCH TO train.py v4.4)
 # ---------------------------------------------------------------------------
 
 ARTIFACT_DIR = os.environ.get("ARTIFACT_DIR", "artifacts")
@@ -85,6 +89,18 @@ CATEGORICAL_COLS = [
     "Cooling_Type",
     "Conductor_Material",
     "Core_Grade",
+]
+
+COST_ONLY_COLS = [
+    "AMTSA1",
+    "LV_Strip_Al_SE",
+    "LV_Strip_Cu_SE",
+    "HV_Wire_Cu_SE",
+    "Oil_Cost",
+    "MS_Cost",
+    "PS_Radiator_Cost",
+    "Insulation_Cost",
+    "Other_Material_Cost",
 ]
 
 _DOMAIN_FALLBACKS = {
@@ -184,10 +200,11 @@ def _format_lakhs_crores(amount: float, short: bool = False) -> str:
 
 
 # ---------------------------------------------------------------------------
-# MLP ARCHITECTURE
+# MLP ARCHITECTURES (v4.4 DECOUPLED + v4.2/v4.3 LEGACY)
 # ---------------------------------------------------------------------------
 
-class TransformerMLP(nn.Module):
+class LegacyTransformerMLP(nn.Module):
+    """Coupled MLP for v4.2 / v4.3 checkpoints."""
     def __init__(self, n_in: int, n_out: int, hidden: list[int], dropout: float = 0.15):
         super().__init__()
         self.input_bn = nn.BatchNorm1d(n_in)
@@ -210,6 +227,65 @@ class TransformerMLP(nn.Module):
         x = self.final_dropout(hidden_features)
         predictions = self.output_head(x)
         return predictions, hidden_features
+
+
+class DecoupledTransformerMLP(nn.Module):
+    """
+    Decoupled MLP (v4.4):
+      - geo_body : X[:, geo_idx] (31) -> hidden (256) -> geo_head (7 physical targets)
+      - cost_head: [geo_hidden (256) || X[:, cost_idx] (9)] -> 128 -> 1 (Total_Cost)
+    """
+    def __init__(
+        self,
+        n_out: int,
+        hidden: list[int],
+        geo_indices: list[int],
+        cost_indices: list[int],
+        dropout: float = 0.15,
+    ):
+        super().__init__()
+        self.register_buffer("geo_idx", torch.tensor(geo_indices, dtype=torch.long))
+        self.register_buffer("cost_idx", torch.tensor(cost_indices, dtype=torch.long))
+
+        n_geo = len(geo_indices)
+        n_cost = len(cost_indices)
+
+        self.geo_bn = nn.BatchNorm1d(n_geo)
+        layers, in_dim = [], n_geo
+        for i, h in enumerate(hidden):
+            layers += [
+                nn.Linear(in_dim, h),
+                nn.BatchNorm1d(h),
+                nn.GELU(),
+                nn.Dropout(dropout if i < len(hidden) // 2 else dropout * 0.67),
+            ]
+            in_dim = h
+
+        self.geo_dropout = layers.pop()
+        self.geo_body = nn.Sequential(*layers)
+        self.geo_head = nn.Linear(in_dim, n_out - 1)
+
+        self.cost_bn = nn.BatchNorm1d(n_cost)
+        self.cost_head = nn.Sequential(
+            nn.Linear(in_dim + n_cost, 128),
+            nn.BatchNorm1d(128),
+            nn.GELU(),
+            nn.Dropout(dropout * 0.5),
+            nn.Linear(128, 1),
+        )
+
+    def forward(self, x: torch.Tensor):
+        x_geo = x.index_select(1, self.geo_idx)
+        x_cost = x.index_select(1, self.cost_idx)
+
+        geo_hidden = self.geo_body(self.geo_bn(x_geo))
+        geo_preds = self.geo_head(self.geo_dropout(geo_hidden))
+
+        cost_in = torch.cat([geo_hidden, self.cost_bn(x_cost)], dim=1)
+        cost_pred = self.cost_head(cost_in)
+
+        predictions = torch.cat([cost_pred, geo_preds], dim=1)
+        return predictions, geo_hidden
 
 
 # ---------------------------------------------------------------------------
@@ -270,7 +346,7 @@ def interpolate_priors(rating_kva: float, rating_curve: list[dict]) -> Optional[
 
 
 # ---------------------------------------------------------------------------
-# PHYSICS & FEATURE ENGINEERING (EXACT PARITY WITH train.py v4.2)
+# PHYSICS & FEATURE ENGINEERING (EXACT PARITY WITH train.py v4.4)
 # ---------------------------------------------------------------------------
 
 def _parse_frequency(series_or_val):
@@ -457,7 +533,7 @@ def _xgb_predict_one(model: Any, X_xgb: np.ndarray) -> np.ndarray:
 # ---------------------------------------------------------------------------
 
 class ModelState:
-    mlp: Optional[TransformerMLP] = None
+    mlp: Optional[nn.Module] = None
     xgb_models: Optional[dict[str, Any]] = None
     blend_weights: Optional[dict] = None
     feature_scaler: Any = None
@@ -465,6 +541,10 @@ class ModelState:
     label_encoders: Optional[dict] = None
     feature_cols: Optional[list[str]] = None
     target_cols: Optional[list[str]] = None
+    geo_indices: Optional[list[int]] = None
+    cost_indices: Optional[list[int]] = None
+    is_decoupled: bool = False
+    model_version: str = "4.4"
     priors: Optional[dict[str, Any]] = None
     stacking_factor: float = CORE_STACKING_FACTOR
     std_cd_al: float = 2.0
@@ -493,15 +573,40 @@ def load_artifacts() -> None:
         )
         state_dict = ckpt["state_dict"] if isinstance(ckpt, dict) and "state_dict" in ckpt else ckpt
 
-        feature_cols = schema.get("feature_names") or ckpt.get("feature_cols")
-        target_cols = schema.get("target_names") or ckpt.get("target_cols")
+        feature_cols = list(schema.get("feature_names") or ckpt.get("feature_cols"))
+        target_cols = list(schema.get("target_names") or ckpt.get("target_cols"))
 
         n_in = ckpt.get("n_in", len(feature_cols))
         n_out = ckpt.get("n_out", len(target_cols))
         hidden = ckpt.get("hidden", [256, 512, 512, 256])
         dropout = float(ckpt.get("dropout", 0.15))
 
-        mlp = TransformerMLP(n_in=n_in, n_out=n_out, hidden=hidden, dropout=dropout)
+        arch = ckpt.get("architecture") or schema.get("architecture") or ""
+        is_decoupled = (arch == "decoupled_v4.4") or ("geo_head.weight" in state_dict)
+
+        if is_decoupled:
+            geo_indices = list(
+                ckpt.get("geo_indices")
+                or schema.get("geo_indices")
+                or [i for i, c in enumerate(feature_cols) if c not in COST_ONLY_COLS]
+            )
+            cost_indices = list(
+                ckpt.get("cost_indices")
+                or schema.get("cost_indices")
+                or [i for i, c in enumerate(feature_cols) if c in COST_ONLY_COLS]
+            )
+            mlp = DecoupledTransformerMLP(
+                n_out=n_out,
+                hidden=hidden,
+                geo_indices=geo_indices,
+                cost_indices=cost_indices,
+                dropout=dropout,
+            )
+        else:
+            geo_indices = None
+            cost_indices = None
+            mlp = LegacyTransformerMLP(n_in=n_in, n_out=n_out, hidden=hidden, dropout=dropout)
+
         mlp.load_state_dict(state_dict)
         mlp.to(device).eval()
 
@@ -536,8 +641,12 @@ def load_artifacts() -> None:
         state.feature_scaler = feature_scaler
         state.target_scalers = target_scalers
         state.label_encoders = label_encoders
-        state.feature_cols = list(feature_cols)
-        state.target_cols = list(target_cols)
+        state.feature_cols = feature_cols
+        state.target_cols = target_cols
+        state.geo_indices = geo_indices
+        state.cost_indices = cost_indices
+        state.is_decoupled = is_decoupled
+        state.model_version = str(ckpt.get("version") or schema.get("version") or ("4.4" if is_decoupled else "4.3"))
         state.priors = priors
         state.stacking_factor = float(schema.get("stacking_factor", CORE_STACKING_FACTOR))
         state.std_cd_al = float(schema.get("std_cd_al", 2.0))
@@ -546,7 +655,8 @@ def load_artifacts() -> None:
         state.ready = True
 
         print(
-            f"[Startup] Ready | device={device} | n_in={n_in} | n_out={n_out} | "
+            f"[Startup] Ready | v{state.model_version} | arch={'decoupled_v4.4' if is_decoupled else 'coupled'} | "
+            f"device={device} | n_in={n_in} | n_out={n_out} | "
             f"priors={'loaded' if priors else 'missing'} | active_xgb={list(xgb_models.keys())}",
             flush=True,
         )
@@ -613,14 +723,24 @@ def _prepare_row_and_predict(spec: "TransformerSpec") -> tuple[dict[str, Any], d
         mlp_out_sc, hidden_features = state.mlp(X_t)
 
     mlp_sc_np = mlp_out_sc.cpu().numpy()
-    X_xgb = np.hstack([X_sc, hidden_features.cpu().numpy()])
+    hidden_np = hidden_features.cpu().numpy()
+
+    # Build split skip matrices for v4.4 (Geo=287d, Cost=296d) or shared 296d for legacy
+    X_xgb_cost = np.hstack([X_sc, hidden_np])
+    X_xgb_geo = (
+        np.hstack([X_sc[:, state.geo_indices], hidden_np])
+        if state.is_decoupled and state.geo_indices is not None
+        else X_xgb_cost
+    )
 
     blended_sc = mlp_sc_np.copy()
     cost_source = "XGB (100%)"
     for i, col in enumerate(state.target_cols):
         cfg = state.blend_weights.get(col, {"mlp_w": 1.0, "xgb_w": 0.0})
         if cfg["xgb_w"] > 0.0 and col in state.xgb_models:
-            xgb_pred = _xgb_predict_one(state.xgb_models[col], X_xgb)
+            is_cost_target = (cfg.get("xgb_kind") == "cost") or (col == "Total_Cost")
+            X_in = X_xgb_cost if is_cost_target else X_xgb_geo
+            xgb_pred = _xgb_predict_one(state.xgb_models[col], X_in)
             blended_sc[:, i] = cfg["mlp_w"] * mlp_sc_np[:, i] + cfg["xgb_w"] * xgb_pred
             if col == "Total_Cost":
                 cost_source = (
@@ -672,6 +792,8 @@ def _prepare_row_and_predict(spec: "TransformerSpec") -> tuple[dict[str, Any], d
     cost_div_pct = abs(hybrid_out["Total_Cost"] - mlp_out["Total_Cost"]) / max(mlp_out["Total_Cost"], 1.0) * 100.0
 
     meta = {
+        "model_version": state.model_version,
+        "architecture": "decoupled_v4.4" if state.is_decoupled else "coupled",
         "cost_source": cost_source,
         "cost_divergence_pct": round(cost_div_pct, 1),
         "hv_conn": hv_conn,
@@ -751,8 +873,8 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(
     title=BRAND_TITLE,
-    description="Predicts optimal design parameters, cost, and downloadable PDF design sheets (v4.2).",
-    version="4.2.5",
+    description="Predicts optimal design parameters, cost, and downloadable PDF design sheets (v4.4).",
+    version="4.4.0",
     lifespan=lifespan,
 )
 
@@ -812,9 +934,13 @@ async def index():
 async def health():
     return {
         "status": "ready" if state.ready else ("error" if state.error else "loading"),
+        "version": state.model_version,
+        "architecture": "decoupled_v4.4" if state.is_decoupled else "coupled",
         "error": state.error,
         "device": str(state.device) if state.device else None,
         "n_in": len(state.feature_cols) if state.feature_cols else None,
+        "n_geo": len(state.geo_indices) if state.geo_indices else None,
+        "n_cost": len(state.cost_indices) if state.cost_indices else None,
         "n_out": len(state.target_cols) if state.target_cols else None,
         "priors_loaded": state.priors is not None,
         "active_xgb": list(state.xgb_models.keys()) if state.xgb_models else [],
