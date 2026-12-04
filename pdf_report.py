@@ -1,7 +1,7 @@
 """
 pdf_report.py — Generates a 2-page A4 Transformer Design Sheet PDF
-with the "Optimus Prime - Transformer Design Predictor" header and
-a vector Optimus Prime head logo using pure-Python ReportLab.
+with the "Optimus Prime - Transformer Design Predictor" header,
+vector Optimus Prime head logo, and v4.3 INR/kg radiator billing.
 """
 
 from datetime import datetime
@@ -258,7 +258,7 @@ def build_design_sheet_pdf(
 
     customer = project_info.get("customer") or "Standard Customer"
     work_order = project_info.get("work_order") or "DRAFT-EST"
-    designed_by = project_info.get("designed_by") or "Optimus Prime AI (v4.2)"
+    designed_by = project_info.get("designed_by") or "Optimus Prime AI (v4.3)"
     company_name = (project_info.get("company_name") or "").strip()
     date_str = datetime.now().strftime("%d-%m-%Y")
 
@@ -338,7 +338,7 @@ def build_design_sheet_pdf(
             ["Core Grade", core_grade, "Bmax Limit", f"{spec['Max_Flux_Density_max']:.3f} T", "Volts / Turn", f"{meta['volts_per_turn']:.3f} V"],
             ["HV Current (Ph/Ln)", f"{meta['hv_phase_current_a']:.2f} / {meta['hv_line_current_a']:.2f} A",
              "LV Current (Ph/Ln)", f"{meta['lv_phase_current_a']:.2f} / {meta['lv_line_current_a']:.2f} A",
-             "Model Version", "Hybrid MLP+XGB v4.2"],
+             "Model Version", "Hybrid MLP+XGB v4.3"],
         ],
         [32 * mm, 31 * mm, 32 * mm, 31 * mm, 33 * mm, 31 * mm],
     ))
@@ -393,7 +393,7 @@ def build_design_sheet_pdf(
         ["HV Conductor Copper (SE)", "INR / kg", f"{spec['HV_Wire_Cu_SE']:,.2f}", "HV winding rate"],
         ["Transformer Oil", "INR / litre", f"{spec['Oil_Cost']:,.2f}", f"Cooling: {cooling}"],
         ["MS Tank Steel", "INR / kg", f"{spec['MS_Cost']:,.2f}", "Tank & structure"],
-        ["PS Radiator Panel", "INR / unit", f"{spec['PS_Radiator_Cost']:,.2f}", "Radiator bank rate"],
+        ["PS Radiator Panel", "INR / kg", f"{spec['PS_Radiator_Cost']:,.2f}", "Radiator steel rate"],
         ["Insulation Paper", "INR / kg", f"{spec['Insulation_Cost']:,.2f}", f"BIL: {spec['Standard_BIL']:g} kV"],
         ["Other Materials / Sundries", "INR", f"{spec['Other_Material_Cost']:,.2f}", "Fittings & accessories"],
         ["MLP Pre-Correction Cost", "INR", _pdf_inr(mlp_cost), _pdf_lakhs_crores(mlp_cost, False)],
@@ -450,7 +450,7 @@ def build_design_sheet_pdf(
     ]))
     story.append(sign_tbl)
     story.append(Spacer(1, 2 * mm))
-    story.append(Paragraph(f"Page 1 / 2  |  {BRAND_TITLE} (Hybrid MLP+XGBoost v4.2)", small_style))
+    story.append(Paragraph(f"Page 1 / 2  |  {BRAND_TITLE} (Hybrid MLP+XGBoost v4.3)", small_style))
 
     # =========================================================================
     # PAGE 2 — DESIGN ITERATION & SUMMARY TABLE
@@ -490,7 +490,7 @@ def build_design_sheet_pdf(
             ["Core Grade", core_grade, "Cond. Material", f"{cond_mat}/{cond_mat}", "Impulse BIL", f"{spec['Standard_BIL']:g} kV"],
             ["Core Width", f"{hybrid['Core_Width']:.3f} mm", "Flux Density", f"{hybrid['Flux_Density']:.4f} T", "LV Turns", f"{hybrid['LV_Turns']:.2f} ({meta['lv_turns_rounded']})"],
             ["LV Width/Dia", f"{hybrid['LV_Width_Dia']:.3f} mm", "LV Thickness", f"{hybrid['LV_Thickness']:.3f} mm", "HV Width/Dia", f"{hybrid['HV_Width_Dia']:.3f} mm"],
-            ["LV to HV Gap", f"{hybrid['LV_to_HV_Gap']:.3f} mm", "LV Edge Strip", f"{hybrid['LV_Edge_Strip']:.3f} mm", "Valid Designs", "1 (Hybrid v4.2)"],
+            ["LV to HV Gap", f"{hybrid['LV_to_HV_Gap']:.3f} mm", "LV Edge Strip", f"{hybrid['LV_Edge_Strip']:.3f} mm", "Valid Designs", "1 (Hybrid v4.3)"],
         ],
         [32 * mm, 31 * mm, 32 * mm, 31 * mm, 33 * mm, 31 * mm],
     ))
@@ -584,13 +584,13 @@ def build_design_sheet_pdf(
 
     story.append(Paragraph(
         "Note: Core Width, Flux Density, LV/HV conductor dimensions, clearances, and Total Cost are predicted by the "
-        "v4.2 Hybrid MLP+XGBoost model (5:1 asymmetric cost loss). LV/HV Turns, currents, volts/turn, net core area, "
-        "and full-load efficiency are derived from standard transformer physics. Verify all mechanical clearances and "
-        "short-circuit thermal limits prior to shop-floor release.",
+        "v4.3 Hybrid MLP+XGBoost model (5:1 asymmetric cost loss, INR/kg radiator billing). LV/HV Turns, currents, "
+        "volts/turn, net core area, and full-load efficiency are derived from standard transformer physics. Verify all "
+        "mechanical clearances and short-circuit thermal limits prior to shop-floor release.",
         small_style,
     ))
     story.append(Spacer(1, 4 * mm))
-    story.append(Paragraph(f"Page 2 / 2  |  {BRAND_TITLE} (Hybrid MLP+XGBoost v4.2)", small_style))
+    story.append(Paragraph(f"Page 2 / 2  |  {BRAND_TITLE} (Hybrid MLP+XGBoost v4.3)", small_style))
 
     doc.build(story)
     return buf.getvalue()

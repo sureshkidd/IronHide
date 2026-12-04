@@ -311,7 +311,7 @@
   </svg>
   <div>
     <h1>Optimus Prime - Transformer Design Predictor</h1>
-    <p>MLP + XGBoost Hybrid v4.2 · Instant Engineering Spec Sheet &amp; Downloadable 2-Page PDF</p>
+    <p>MLP + XGBoost Hybrid v4.3 · Instant Engineering Spec Sheet &amp; Downloadable 2-Page PDF</p>
   </div>
 </header>
 
@@ -460,7 +460,7 @@
         <div class="field"><label>HV Cond. Cu <span class="unit">INR/kg</span></label><input type="number" id="HV_Wire_Cu_SE" step="any" required /></div>
         <div class="field"><label>Oil <span class="unit">INR/litre</span></label><input type="number" id="Oil_Cost" step="any" required /></div>
         <div class="field"><label>MS Tank <span class="unit">INR/kg</span></label><input type="number" id="MS_Cost" step="any" required /></div>
-        <div class="field"><label>Radiator <span class="unit">INR/unit</span></label><input type="number" id="PS_Radiator_Cost" step="any" required /></div>
+        <div class="field"><label>Radiator <span class="unit">INR/kg</span></label><input type="number" id="PS_Radiator_Cost" step="any" placeholder="e.g. 130" required /></div>
         <div class="field"><label>Insulation <span class="unit">INR/kg</span></label><input type="number" id="Insulation_Cost" step="any" required /></div>
         <div class="field"><label>Other Mat. <span class="unit">INR</span></label><input type="number" id="Other_Material_Cost" step="any" required /></div>
       </div>
@@ -572,7 +572,7 @@
   </div>
 </main>
 
-<footer>Optimus Prime - Transformer Design Predictor · MLP + XGBoost Hybrid (v4.2) · Internal use only</footer>
+<footer>Optimus Prime - Transformer Design Predictor · MLP + XGBoost Hybrid (v4.3) · Internal use only</footer>
 
 <script>
 const BRAND_TITLE = 'Optimus Prime - Transformer Design Predictor';
@@ -586,10 +586,10 @@ let PRESETS = {
     Max_Flux_Density_max: 1.65, No_Load_Loss: 411.02, Load_Loss: 1776.18,
     AMTSA1: 264.4, LV_Strip_Al_SE: 304.37, LV_Strip_Cu_SE: 789.36, HV_Wire_Cu_SE: 816.85,
     Capitalization: 0,
-    Core_Area_min: 10639.57, Core_Area_max: 24552.84,
+    Core_Area_min: 18000, Core_Area_max: 144000,
     Window_Height_min: 380, Window_Height_max: 780,
     Window_Width_min: 110.8, Window_Width_max: 332.4,
-    Oil_Cost: 119.97, MS_Cost: 89.64, PS_Radiator_Cost: 8013.64,
+    Oil_Cost: 119.97, MS_Cost: 89.64, PS_Radiator_Cost: 130,
     Insulation_Cost: 375.6, Other_Material_Cost: 33562.52,
   },
   '1mva': {
@@ -599,10 +599,10 @@ let PRESETS = {
     Max_Flux_Density_max: 1.714, No_Load_Loss: 1765.14, Load_Loss: 8140.43,
     AMTSA1: 260.014, LV_Strip_Al_SE: 336.194, LV_Strip_Cu_SE: 790.819, HV_Wire_Cu_SE: 785.834,
     Capitalization: 0,
-    Core_Area_min: 24314.84, Core_Area_max: 56111.17,
+    Core_Area_min: 30000, Core_Area_max: 240000,
     Window_Height_min: 700, Window_Height_max: 1500,
     Window_Width_min: 132.8, Window_Width_max: 398.4,
-    Oil_Cost: 121.595, MS_Cost: 71.183, PS_Radiator_Cost: 7655.39,
+    Oil_Cost: 121.595, MS_Cost: 71.183, PS_Radiator_Cost: 130,
     Insulation_Cost: 383.954, Other_Material_Cost: 20207.19,
   },
   '10mva': {
@@ -612,10 +612,10 @@ let PRESETS = {
     Max_Flux_Density_max: 1.664, No_Load_Loss: 12875.73, Load_Loss: 49838.19,
     AMTSA1: 308.625, LV_Strip_Al_SE: 307.993, LV_Strip_Cu_SE: 726.921, HV_Wire_Cu_SE: 847.343,
     Capitalization: 0,
-    Core_Area_min: 79160.02, Core_Area_max: 182676.96,
+    Core_Area_min: 101769.23, Core_Area_max: 814153.85,
     Window_Height_min: 2613.8, Window_Height_max: 5806.2,
     Window_Width_min: 198.8, Window_Width_max: 596.4,
-    Oil_Cost: 112.817, MS_Cost: 92.719, PS_Radiator_Cost: 7266.17,
+    Oil_Cost: 112.817, MS_Cost: 92.719, PS_Radiator_Cost: 135,
     Insulation_Cost: 378.628, Other_Material_Cost: 75484.91,
   },
   '25mva': {
@@ -625,10 +625,10 @@ let PRESETS = {
     Max_Flux_Density_max: 1.691, No_Load_Loss: 18374.74, Load_Loss: 56464.42,
     AMTSA1: 266.434, LV_Strip_Al_SE: 321.946, LV_Strip_Cu_SE: 1030.783, HV_Wire_Cu_SE: 871.112,
     Capitalization: 1,
-    Core_Area_min: 123195.58, Core_Area_max: 284297.49,
+    Core_Area_min: 150000, Core_Area_max: 1200000,
     Window_Height_min: 3900, Window_Height_max: 8700,
     Window_Width_min: 286.8, Window_Width_max: 860.4,
-    Oil_Cost: 95.387, MS_Cost: 121.016, PS_Radiator_Cost: 8883.89,
+    Oil_Cost: 95.387, MS_Cost: 121.016, PS_Radiator_Cost: 138,
     Insulation_Cost: 307.385, Other_Material_Cost: 170993.77,
   },
   '80mva': {
@@ -638,10 +638,10 @@ let PRESETS = {
     Max_Flux_Density_max: 1.652, No_Load_Loss: 27181.76, Load_Loss: 148054.38,
     AMTSA1: 385.97, LV_Strip_Al_SE: 425.931, LV_Strip_Cu_SE: 1150.975, HV_Wire_Cu_SE: 1189.766,
     Capitalization: 1,
-    Core_Area_min: 225593.55, Core_Area_max: 520600.5,
+    Core_Area_min: 232500, Core_Area_max: 1860000,
     Window_Height_min: 6100, Window_Height_max: 13650,
     Window_Width_min: 330.8, Window_Width_max: 992.4,
-    Oil_Cost: 129.119, MS_Cost: 137.207, PS_Radiator_Cost: 8382.46,
+    Oil_Cost: 129.119, MS_Cost: 137.207, PS_Radiator_Cost: 140,
     Insulation_Cost: 460.668, Other_Material_Cost: 432515.88,
   },
 };
@@ -852,7 +852,7 @@ function renderResults(data, reqPayload) {
     </tr>
     <tr>
       <td class="k">Oil / MS Tank</td><td class="v">₹ ${spec.Oil_Cost}/L · ₹ ${spec.MS_Cost}/kg</td>
-      <td class="k">Radiator / Insu.</td><td class="v">₹ ${spec.PS_Radiator_Cost}/u · ₹ ${spec.Insulation_Cost}/kg</td>
+      <td class="k">Radiator / Insu.</td><td class="v">₹ ${spec.PS_Radiator_Cost}/kg · ₹ ${spec.Insulation_Cost}/kg</td>
       <td class="k">Other Materials</td><td class="v">${formatINR(spec.Other_Material_Cost)}</td>
     </tr>
   `;
